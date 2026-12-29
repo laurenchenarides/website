@@ -39,7 +39,9 @@ Like the ones in that green tin box, a lot of the recipes passed down to me call
 
 I'm happy to have found something that I enjoy so much, and I thank my yiayia for all those days in the kitchen when we would create together. I love it when I make something and think, "This tastes like what my yiayia would make."
 
-In these pages, you'll see an assortment of recipes. You can toggle between the ones from my yiayia, and ones I've discovered on my own. Each recipe is marked *Not yet tested* until I've made it myself, so amounts and times may need adjusting. Every one has a printable card you can download.
+The Recipe Box opens to recipes I've tested. Switch to *Not yet tested* to browse recipes I still need to make, where amounts and times may need adjusting. Each recipe is tagged *Yiayia's recipe* or *Lauren's recipe* and has a printable card you can download.
+
+Several favorites from my own kitchen are tuned for baking at 5,000 feet. Where a recipe comes from someone else, the credit and a link to the original are right under the title. Go visit them, they have lots more good ideas.
 :::
 
 ```{r}

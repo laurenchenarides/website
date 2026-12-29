@@ -5,11 +5,10 @@
 library(yaml)
 library(htmltools)
 
-# The collections, in the order their toggle buttons appear. The first one is
-# shown when the page opens.
+# The collections, in the order their categories appear.
 recipe_collections <- list(
-  list(id = "yiayia", title = "Yiayia's Kitchen", data = "_recipes/yiayia.yml"),
-  list(id = "mine",   title = "My Recipe Box",    data = "_recipes/recipes.yml")
+  yiayia = list(tag = "Yiayia's recipe", data = "_recipes/yiayia.yml"),
+  mine = list(tag = "Lauren's recipe", data = "_recipes/recipes.yml")
 )
 
 load_recipe_box <- function(path = "_recipes/recipes.yml") {
@@ -29,8 +28,6 @@ card_path <- function(recipe) {
 
 # Recipes are tested unless marked `tested: false`
 is_untested <- function(recipe) isFALSE(recipe$tested)
-
-untested_badge <- '<span class="rc-tag rc-untested">Not yet tested</span>'
 
 strip_md <- function(x) {
   x <- gsub("\\[([^]]+)\\]\\([^)]+\\)", "\\1", x)
@@ -152,48 +149,33 @@ part_html <- function(part) {
 
 raw_html <- function(x) paste0("\n```{=html}\n", x, "\n```\n\n")
 
+recipe_status <- function(r) if (is_untested(r)) "not-yet-tested" else "tested"
+
+recipe_source_tag <- function(r) recipe_collections[[r$collection]]$tag
+
 # Everything a reader might search for: title, blurb, tags, credit, ingredients
 tile_search_text <- function(r) {
   ingredients <- unlist(lapply(r$parts, function(p) lapply(p$ingredients, function(g) g$items)))
-  text <- c(r$title, r$blurb, unlist(r$tags), r$credit, ingredients)
+  text <- c(r$title, r$blurb, recipe_source_tag(r), unlist(r$tags), r$credit, ingredients)
   htmlEscape(tolower(strip_md(paste(text, collapse = " "))), attribute = TRUE)
 }
 
-# Toggle between collections. Buttons only work with JavaScript; without it
-# every collection simply shows, one after another.
-collection_switch_html <- function() {
-  buttons <- vapply(seq_along(recipe_collections), function(i) {
-    cl <- recipe_collections[[i]]
-    paste0(
-      '<button type="button" class="rc-collection" data-collection="', cl$id,
-      '" aria-pressed="', if (i == 1) "true" else "false", '">', htmlEscape(cl$title), '</button>'
-    )
-  }, character(1))
-  paste0(
-    '<div class="rc-collections" id="recipe-collections" role="group" aria-label="Recipe collections">',
-    paste(buttons, collapse = ""), '</div>'
-  )
-}
-
-recipe_index_html <- function(box) {
-  cats <- Filter(function(cat) any(vapply(box$recipes, function(r) r$category == cat$id, logical(1))), box$categories)
+recipe_index_html <- function(groups) {
   chips <- paste0(
     '<button type="button" class="rc-chip" data-category="all" aria-pressed="true">All</button>',
-    paste0(vapply(cats, function(cat) paste0(
+    paste0(vapply(groups, function(cat) paste0(
       '<button type="button" class="rc-chip" data-category="', cat$id, '" aria-pressed="false">',
       md_inline(cat$title), '</button>'
     ), character(1)), collapse = "")
   )
-  sections <- vapply(cats, function(cat) {
-    recipes <- Filter(function(r) r$category == cat$id, box$recipes)
-    tiles <- vapply(recipes, function(r) paste0(
+  sections <- vapply(groups, function(cat) {
+    tiles <- vapply(cat$recipes, function(r) paste0(
       '<a class="rc-tile" href="#', r$id, '" data-category="', cat$id,
-      '" data-search="', tile_search_text(r), '">',
+      '" data-status="', recipe_status(r), '" data-search="', tile_search_text(r), '">',
       '<span class="rc-tile-title">', md_inline(r$title), '</span>',
       '<span class="rc-tile-blurb">', md_inline(r$blurb), '</span>',
       '<span class="rc-tags">',
-      if (is_untested(r)) untested_badge else "",
-      paste0('<span class="rc-tag">', vapply(r$tags, md_inline, ""), '</span>', collapse = ""),
+      paste0('<span class="rc-tag">', vapply(c(recipe_source_tag(r), r$tags), md_inline, ""), '</span>', collapse = ""),
       '</span></a>'
     ), character(1))
     paste0(
@@ -201,17 +183,19 @@ recipe_index_html <- function(box) {
       '</h3><div class="rc-tiles">', paste(tiles, collapse = ""), '</div></div>'
     )
   }, character(1))
-  search_id <- paste0("rc-search-", box$collection)
   paste0(
-    '<nav class="rc-index" id="', box$collection, '-index" data-collection="', box$collection, '" aria-label="', htmlEscape(box$title, TRUE), ' index">',
-    if (!is.null(box$intro)) paste0('<p class="rc-panel-intro">', md_inline(box$intro), '</p>') else "",
-    '<div class="rc-toolbar">',
-    '<label class="visually-hidden" for="', search_id, '">Search recipes</label>',
-    '<input type="search" id="', search_id, '" class="rc-search" placeholder="Search recipes or ingredients…" autocomplete="off">',
+    '<nav class="rc-index" id="recipe-index" aria-label="Recipe index">',
+    '<div class="rc-status-switch" role="group" aria-label="Filter by testing status" hidden>',
+    '<button type="button" data-status="tested" aria-pressed="true">Tested</button>',
+    '<button type="button" data-status="not-yet-tested" aria-pressed="false">Not yet tested</button>',
+    '</div>',
+    '<div class="rc-toolbar" hidden>',
+    '<label class="visually-hidden" for="rc-search">Search recipes</label>',
+    '<input type="search" id="rc-search" class="rc-search" placeholder="Search recipes or ingredients…" autocomplete="off">',
     '<div class="rc-chips" role="group" aria-label="Filter by category">', chips, '</div>',
     '</div>',
     paste(sections, collapse = ""),
-    '<p class="rc-empty" hidden>No recipes match. Try another word or category.</p>',
+    '<p class="rc-empty" role="status" hidden>No recipes match these filters.</p>',
     '</nav>'
   )
 }
@@ -223,14 +207,13 @@ recipe_header_html <- function(r) {
   ) else ""
   paste0(
     '<p class="rc-subtitle">', md_inline(r$subtitle), '</p>',
-    if (is_untested(r)) paste0('<p class="rc-untested-note">', untested_badge,
-      ' I haven\'t tested this one yet, so amounts and times may need adjusting.</p>') else "",
-    '<p class="rc-credit">', md_inline(r$credit), '</p>',
+    if (is_untested(r)) '<p class="rc-untested-note">I haven\'t tested this one yet, so amounts and times may need adjusting.</p>' else "",
+    '<p class="rc-credit"><span class="rc-tag">', md_inline(recipe_source_tag(r)), '</span> ', md_inline(r$credit), '</p>',
     '<div class="rc-actions">',
     '<a class="btn btn-primary btn-sm" href="', card_path(r), '" download>',
     '<i class="bi bi-file-earmark-arrow-down"></i> Download recipe card (PDF)</a>',
     original,
-    '<a class="rc-top" href="#', r$collection, '-index">↑ All recipes</a>',
+    '<a class="rc-top" href="#recipe-index">↑ Recipe index</a>',
     '</div>'
   )
 }
@@ -238,7 +221,10 @@ recipe_header_html <- function(r) {
 # Markdown + raw HTML for one recipe. Headings stay in markdown so they show
 # up in the table of contents; multi-part recipes become a tabset.
 recipe_section_md <- function(r) {
-  out <- paste0("## ", r$title, " {#", r$id, " .rc-title}\n", raw_html(recipe_header_html(r)))
+  out <- paste0(
+    "## ", r$title, " {#", r$id, " .rc-title data-status=\"", recipe_status(r), "\"}\n",
+    raw_html(recipe_header_html(r))
+  )
   if (length(r$parts) == 1) {
     out <- paste0(out, raw_html(paste0('<div class="rc-recipe">', part_html(r$parts[[1]]), '</div>')))
   } else {
@@ -258,28 +244,25 @@ recipe_section_md <- function(r) {
   out
 }
 
-# One collection: its index (search, chips, tiles), then its recipes by
-# category. Category headings carry data-collection so the page script can
-# show one collection at a time. (No wrapping div: Quarto leaves headings
-# inside a div out of the table of contents.)
-recipe_panel_md <- function(box) {
-  out <- raw_html(recipe_index_html(box))
-  for (cat in box$categories) {
-    recipes <- Filter(function(r) r$category == cat$id, box$recipes)
-    if (length(recipes) == 0) next
-    out <- paste0(out, "# ", cat$title, " {.rc-cat data-collection=\"", box$collection, "\"}\n\n")
-    for (r in recipes) out <- paste0(out, recipe_section_md(r))
-  }
-  out
-}
-
-# The whole recipe page: the toggle, every collection, and the page script
+# The index and recipe sections use the same category groups.
 recipe_book_md <- function() {
-  panels <- vapply(recipe_collections, function(cl) recipe_panel_md(load_recipe_box(cl$data)), character(1))
+  groups <- list()
+  for (collection in recipe_collections) {
+    box <- load_recipe_box(collection$data)
+    for (cat in box$categories) {
+      cat$recipes <- Filter(function(r) r$category == cat$id, box$recipes)
+      cat$id <- paste(box$collection, cat$id, sep = "-")
+      if (length(cat$recipes) > 0) groups <- c(groups, list(cat))
+    }
+  }
+  sections <- vapply(groups, function(cat) paste0(
+    "# ", cat$title, " {.rc-cat}\n\n",
+    paste(vapply(cat$recipes, recipe_section_md, ""), collapse = "")
+  ), "")
   script <- paste(readLines("_recipes/recipes.js", encoding = "UTF-8"), collapse = "\n")
   paste0(
-    raw_html(collection_switch_html()),
-    paste(panels, collapse = ""),
+    raw_html(recipe_index_html(groups)),
+    paste(sections, collapse = ""),
     raw_html(paste0("<script>\n", script, "\n</script>"))
   )
 }

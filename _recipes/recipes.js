@@ -1,115 +1,115 @@
-// Recipe page behavior. Inlined at the end of the page by recipe_book_md() in
-// _recipes/recipes.R. Without JavaScript every collection simply shows.
+// Inlined by recipe_book_md(). Without JavaScript, all recipes are visible.
 (function () {
-  // ---- Search + category chips (one set per collection) ----
-  document.querySelectorAll(".rc-index").forEach(function (root) {
-    var input = root.querySelector(".rc-search");
-    var chips = root.querySelectorAll(".rc-chip");
-    var tiles = root.querySelectorAll(".rc-tile");
-    var groups = root.querySelectorAll(".rc-index-group");
-    var empty = root.querySelector(".rc-empty");
-    var active = "all";
+  var index = document.getElementById("recipe-index");
+  var statusSwitch = index.querySelector(".rc-status-switch");
+  var buttons = statusSwitch.querySelectorAll("button");
+  var input = index.querySelector(".rc-search");
+  var chips = index.querySelectorAll(".rc-chip");
+  var tiles = index.querySelectorAll(".rc-tile");
+  var groups = index.querySelectorAll(".rc-index-group");
+  var empty = index.querySelector(".rc-empty");
+  var categories = document.querySelectorAll("section.rc-cat");
+  var recipes = document.querySelectorAll("section.rc-title[data-status]");
+  var status = statusSwitch.querySelector('[aria-pressed="true"]').dataset.status;
+  var category = "all";
 
-    function apply() {
-      var words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      var shown = 0;
-      tiles.forEach(function (tile) {
-        var text = tile.getAttribute("data-search");
-        var match = (active === "all" || tile.getAttribute("data-category") === active) &&
-          words.every(function (w) { return text.indexOf(w) !== -1; });
-        tile.hidden = !match;
-        if (match) shown++;
-      });
-      groups.forEach(function (group) {
-        group.hidden = !group.querySelector(".rc-tile:not([hidden])");
-      });
-      empty.hidden = shown > 0;
-    }
-
+  function filterIndex() {
+    var words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = 0;
+    tiles.forEach(function (tile) {
+      var matches = tile.dataset.status === status &&
+        (category === "all" || tile.dataset.category === category) &&
+        words.every(function (word) { return tile.dataset.search.includes(word); });
+      tile.hidden = !matches;
+      if (matches) shown++;
+    });
+    groups.forEach(function (group) {
+      group.hidden = !group.querySelector(".rc-tile:not([hidden])");
+    });
     chips.forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        active = chip.getAttribute("data-category");
-        chips.forEach(function (c) { c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
-        apply();
-      });
+      chip.setAttribute("aria-pressed", chip.dataset.category === category);
     });
-    input.addEventListener("input", apply);
-  });
-
-  // ---- Collection toggle ----
-  // Each collection is its index plus the category sections whose heading
-  // carries data-collection. Mark them all with data-rc-collection.
-  var buttons = document.querySelectorAll(".rc-collection[data-collection]");
-  var parts = [];
-  if (!buttons.length) return;
-
-  document.querySelectorAll(".rc-cat[data-collection]").forEach(function (h) {
-    var section = h.closest("section.level1") || h;
-    section.setAttribute("data-rc-collection", h.getAttribute("data-collection"));
-    if (parts.indexOf(section) === -1) parts.push(section);
-  });
-  document.querySelectorAll(".rc-index[data-collection]").forEach(function (nav) {
-    var id = nav.getAttribute("data-collection");
-    nav.setAttribute("data-rc-collection", id);
-    // The index sits at the end of the previous collection's last section;
-    // move it to just before its own first section
-    var first = document.querySelector("section[data-rc-collection='" + id + "']");
-    if (first && first.parentNode) first.parentNode.insertBefore(nav, first);
-    parts.push(nav);
-  });
-
-  function collectionOf(el) {
-    var owner = el && el.closest ? el.closest("[data-rc-collection]") : null;
-    return owner ? owner.getAttribute("data-rc-collection") : null;
+    empty.hidden = shown > 0;
   }
-  var current = null;
 
-  // Hide sidebar entries that point into a hidden collection
   function syncToc() {
-    document.querySelectorAll("#TOC a[href^='#']").forEach(function (a) {
-      var id = decodeURIComponent(a.getAttribute("href").slice(1));
-      var owner = collectionOf(document.getElementById(id));
-      var li = a.closest("li");
-      if (li && owner) li.style.display = owner === current ? "" : "none";
+    document.querySelectorAll("#TOC a[href^='#']").forEach(function (link) {
+      var target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      if (target && target.closest("section.rc-cat")) {
+        link.closest("li").hidden = Boolean(target.closest("section[hidden]"));
+      }
     });
   }
 
-  function show(id) {
-    current = id;
-    parts.forEach(function (el) {
-      el.classList.toggle("rc-hidden", el.getAttribute("data-rc-collection") !== id);
+  function showStatus(nextStatus) {
+    status = nextStatus;
+    buttons.forEach(function (button) {
+      button.setAttribute("aria-pressed", button.dataset.status === status);
     });
-    buttons.forEach(function (b) {
-      b.setAttribute("aria-pressed", b.getAttribute("data-collection") === id ? "true" : "false");
+    var available = new Set(["all"]);
+    tiles.forEach(function (tile) {
+      if (tile.dataset.status === status) available.add(tile.dataset.category);
+    });
+    chips.forEach(function (chip) {
+      chip.hidden = !available.has(chip.dataset.category);
+    });
+    if (!available.has(category)) category = "all";
+    filterIndex();
+
+    recipes.forEach(function (recipe) {
+      recipe.hidden = recipe.dataset.status !== status;
+    });
+    categories.forEach(function (section) {
+      section.hidden = !section.querySelector("section.rc-title:not([hidden])");
     });
     syncToc();
   }
-  function isCollection(id) {
-    return Array.prototype.some.call(buttons, function (b) { return b.getAttribute("data-collection") === id; });
-  }
 
-  buttons.forEach(function (b) {
-    b.addEventListener("click", function () {
-      var id = b.getAttribute("data-collection");
-      show(id);
-      if (history.replaceState) history.replaceState(null, "", "#" + id);
+  chips.forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      category = chip.dataset.category;
+      filterIndex();
+    });
+  });
+  input.addEventListener("input", filterIndex);
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      showStatus(button.dataset.status);
+      history.replaceState(null, "", "#" + status);
     });
   });
 
-  // A link to a recipe (or to a collection) opens the collection it lives in
-  function fromHash(scroll) {
-    var id = decodeURIComponent(location.hash.slice(1));
-    if (id && isCollection(id)) { show(id); return true; }
-    var target = id && document.getElementById(id);
-    var owner = collectionOf(target);
-    if (!owner) return false;
-    show(owner);
-    if (scroll) target.scrollIntoView();
-    return true;
+  // Recipe links open the matching view, including links shared with a hash.
+  function fromHash() {
+    var id;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    if (!id) {
+      showStatus(buttons[0].dataset.status);
+      return;
+    }
+    if (Array.from(buttons).some(function (button) { return button.dataset.status === id; })) {
+      showStatus(id);
+      return;
+    }
+    var target = document.getElementById(id);
+    var recipe = target && target.closest("section.rc-title");
+    if (!recipe && target && target.matches("section.rc-cat[hidden]")) {
+      recipe = target.querySelector("section.rc-title");
+    }
+    if (recipe) {
+      showStatus(recipe.dataset.status);
+      target.scrollIntoView();
+    }
   }
 
-  if (!fromHash(true)) show(buttons[0].getAttribute("data-collection"));
-  window.addEventListener("hashchange", function () { fromHash(true); });
-  // Quarto builds the sidebar after this script runs on some pages
+  showStatus(status);
+  fromHash();
+  statusSwitch.hidden = false;
+  index.querySelector(".rc-toolbar").hidden = false;
+  window.addEventListener("hashchange", fromHash);
   document.addEventListener("DOMContentLoaded", syncToc);
 })();

@@ -1,9 +1,9 @@
-# Yiayia's Kitchen data. Drives the "Yiayia's Kitchen" collection on recipes.qmd and the PDF cards in
+# Yiayia's Kitchen data. Drives the recipes tagged "Yiayia's recipe" on recipes.qmd and the PDF cards in
 # content/recipes/yiayia/ (built by _recipes/build_cards.R).
 #
 # Transcribed from _recipes/yiayias_recipes.docx. Every recipe starts as
-# `tested: false`, which shows a "Not yet tested" badge; delete that line
-# once you've made it.
+# `tested: false`, which puts it in the "Not yet tested" view and marks its PDF card.
+# Delete that line once you've made it.
 #
 # Text fields accept **bold**, *italic*, and [links](https://...).
 # After editing:  Rscript _recipes/build_cards.R  then  quarto render recipes.qmd

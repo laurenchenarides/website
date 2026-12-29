@@ -7,7 +7,6 @@
   --rc-line: #dfe6df;
   --rc-muted: #5f6b60;
   --rc-amber: #8a5a00;
-  --rc-amber-tint: #fff3d6;
 }
 
 /* Portraits beside the intro text; they stack above the text on phones */
@@ -27,23 +26,19 @@
   .rc-intro img.rc-portrait.rc-photo-small { float: left; width: 34%; max-width: 140px; margin: 0.25rem 1rem 0.5rem 0; }
 }
 
-/* Collection toggle, then each collection's own index */
-.rc-hidden { display: none !important; }
-.rc-panel-intro { color: var(--rc-muted); margin-bottom: 0.9rem; }
-
-/* Index: collection switcher, search, category chips */
+/* Index: testing status, search, category chips */
 .rc-index { margin: 1.5rem 0 2.5rem; scroll-margin-top: 5rem; }
-.rc-index [hidden] { display: none !important; }
-.rc-collections {
-  display: flex; gap: 0.25rem; padding: 0.3rem; margin: 2rem 0 1.25rem;
+.rc-index [hidden], .rc-cat[hidden], .rc-title[hidden] { display: none !important; }
+.rc-status-switch {
+  display: flex; gap: 0.25rem; padding: 0.3rem; margin-bottom: 1.25rem;
   border: 1px solid var(--rc-line); border-radius: 999px; background: #fafcfa;
 }
-button.rc-collection {
+.rc-status-switch button {
   flex: 1; padding: 0.55rem 1rem; border: 0; border-radius: 999px; background: transparent;
   font-weight: 700; font-size: 1rem; color: var(--rc-green-dark); cursor: pointer;
 }
-button.rc-collection:hover { background: var(--rc-tint); }
-button.rc-collection[aria-pressed="true"] { background: var(--rc-green); color: #fff; }
+.rc-status-switch button:hover { background: var(--rc-tint); }
+.rc-status-switch button[aria-pressed="true"] { background: var(--rc-green); color: #fff; }
 .rc-toolbar { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.5rem; }
 .rc-search {
   width: 100%; padding: 0.6rem 0.9rem; font-size: 1rem;
@@ -59,10 +54,7 @@ button.rc-collection[aria-pressed="true"] { background: var(--rc-green); color: 
 .rc-chip[aria-pressed="true"] { background: var(--rc-green); color: #fff; }
 .rc-empty { color: var(--rc-muted); font-style: italic; margin-top: 1rem; }
 
-/* "Not yet tested" badge */
-.rc-tag.rc-untested { background: var(--rc-amber-tint); color: var(--rc-amber); }
 .rc-untested-note { font-size: 0.9rem; color: var(--rc-amber); margin-bottom: 0.35rem; }
-.rc-untested-note .rc-untested { margin-right: 0.35rem; }
 .rc-index-heading {
   font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--rc-muted); margin: 1.25rem 0 0.5rem;
